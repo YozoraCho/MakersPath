@@ -88,8 +88,13 @@ do
   end
 end
 
+local EquipProfCache = {}
+
 local function ScanEquipProfession(itemID)
   if not itemID then return nil end
+  local cached = EquipProfCache[itemID]
+  if cached then return cached[1], cached[2] end
+
   local link = select(2, API.GetItemInfo(itemID))
   if not link then
     if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(itemID) end
@@ -99,22 +104,32 @@ local function ScanEquipProfession(itemID)
   MPScanTT:ClearLines()
   MPScanTT:SetHyperlink(link)
 
+  local skillLine, need
   for i = 2, MPScanTT:NumLines() do
     local line = _G["MPScanTTTextLeft"..i]
     local text = line and line:GetText() or ""
     if text and text ~= "" then
       local needed = text:match("%((%d+)%)")
       if needed then
-        needed = tonumber(needed) or 0
         for profName, skillLineID in pairs(NAME_TO_SKILLLINE) do
           if text:find(profName, 1, true) then
-            return skillLineID, needed
+            skillLine, need = skillLineID, tonumber(needed) or 0
+            break
           end
         end
+        if skillLine then break end
       end
     end
   end
-  return nil
+
+  if MPScanTT:NumLines() > 0 and next(NAME_TO_SKILLLINE) then
+    EquipProfCache[itemID] = { skillLine, need }
+  end
+  return skillLine, need
+end
+
+function F.WarmItem(itemID)
+  ScanEquipProfession(itemID)
 end
 
 local function ProfessionEquipOk(itemID)

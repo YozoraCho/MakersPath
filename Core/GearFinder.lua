@@ -695,18 +695,60 @@ local function ResolveProfessionSpellFromEntry(entry)
   return raw
 end
 
-local function IsBindOnPickupItem(entry)
-  if not entry or not entry.itemID then return false end
+local _profMap, _profMapTime
 
-  local link = select(2, API.GetItemInfo(entry.itemID))
+local function ProfMap()
+  local now = GetTime and GetTime() or 0
+  if _profMap and _profMapTime == now then return _profMap end
+  _profMap = MakersPath.Util and MakersPath.Util.CurrentProfMap and MakersPath.Util.CurrentProfMap() or {}
+  _profMapTime = now
+  return _profMap
+end
+
+local TipFactsCache = {}
+local _profNameToSpell
+
+local function ProfNameToSpell()
+  if _profNameToSpell then return _profNameToSpell end
+  local Const = MakersPath.Const or {}
+  local map = Const.SKILLLINE_TO_SPELL or {}
+  local profSpellIDs = {
+    map[202] or 4036,
+    map[171] or 2259,
+    map[333] or 7411,
+    map[164] or 2018,
+    map[197] or 3908,
+    map[165] or 2108,
+    map[755] or 25229,
+  }
+  local out = {}
+  for _, spellID in ipairs(profSpellIDs) do
+    local name = API.GetSpellInfo(spellID)
+    if name and name ~= "" then
+      out[name] = spellID
+    end
+  end
+  if next(out) then _profNameToSpell = out end
+  return out
+end
+
+local function ItemTipFacts(itemID)
+  local facts = TipFactsCache[itemID]
+  if facts then return facts end
+
+  local link = select(2, API.GetItemInfo(itemID))
   if not link then
     if C_Item and C_Item.RequestLoadItemDataByID then
-      C_Item.RequestLoadItemDataByID(entry.itemID)
+      C_Item.RequestLoadItemDataByID(itemID)
     end
-    return true
+    return nil
   end
 
+  facts = { bop = false }
+  local profNames = ProfNameToSpell()
+
   MPGFTT:ClearLines()
+  MPGFTT:SetOwner(UIParent, "ANCHOR_NONE")
   MPGFTT:SetHyperlink(link)
 
   for i = 2, MPGFTT:NumLines() do
@@ -714,12 +756,33 @@ local function IsBindOnPickupItem(entry)
     local txt = leftFS and leftFS:GetText() or ""
     if txt ~= "" then
       if txt == ITEM_BIND_ON_PICKUP or txt:find("Binds when picked up", 1, true) then
-        return true
+        facts.bop = true
+      end
+      if not facts.reqProf and txt:find("Requires", 1, true) then
+        for profName, spellID in pairs(profNames) do
+          if txt:find(profName, 1, true) then
+            facts.reqProf = profName
+            facts.reqSpell = spellID
+            facts.reqParen = txt:match("%(([^)]+)%)") or ""
+            break
+          end
+        end
       end
     end
   end
 
-  return false
+  if MPGFTT:NumLines() > 0 and next(profNames) then
+    TipFactsCache[itemID] = facts
+  end
+  return facts
+end
+GearFinder.ItemTipFacts = ItemTipFacts
+
+local function IsBindOnPickupItem(entry)
+  if not entry or not entry.itemID then return false end
+  local facts = ItemTipFacts(entry.itemID)
+  if not facts then return true end
+  return facts.bop
 end
 
 local function IsProfessionAcquisitionRestricted(entry)
@@ -732,10 +795,7 @@ local function IsProfessionAcquisitionRestricted(entry)
     return false
   end
 
-  local currentProfMap = {}
-  if MakersPath and MakersPath.Util and MakersPath.Util.CurrentProfMap then
-    currentProfMap = MakersPath.Util.CurrentProfMap() or {}
-  end
+  local currentProfMap = ProfMap()
 
   local haveRank = tonumber(currentProfMap[profSpell]) or 0
   return haveRank <= 0
@@ -744,77 +804,30 @@ end
 local function IsProfessionRestrictedItem(entry)
   if not entry or not entry.itemID then return false end
 
-  local Const = MakersPath.Const or {}
-  local profSpellIDs = {
-    (Const.SKILLLINE_TO_SPELL and Const.SKILLLINE_TO_SPELL[202]) or 4036,  -- Engineering
-    (Const.SKILLLINE_TO_SPELL and Const.SKILLLINE_TO_SPELL[171]) or 2259,  -- Alchemy
-    (Const.SKILLLINE_TO_SPELL and Const.SKILLLINE_TO_SPELL[333]) or 7411,  -- Enchanting
-    (Const.SKILLLINE_TO_SPELL and Const.SKILLLINE_TO_SPELL[164]) or 2018,  -- Blacksmithing
-    (Const.SKILLLINE_TO_SPELL and Const.SKILLLINE_TO_SPELL[197]) or 3908,  -- Tailoring
-    (Const.SKILLLINE_TO_SPELL and Const.SKILLLINE_TO_SPELL[165]) or 2108,  -- Leatherworking
-    (Const.SKILLLINE_TO_SPELL and Const.SKILLLINE_TO_SPELL[755]) or 25229, -- Jewelcrafting
-  }
+  local facts = ItemTipFacts(entry.itemID)
+  if not facts then return true end
+  if not facts.reqProf then return false end
 
-  local link = select(2, API.GetItemInfo(entry.itemID))
-  if not link then
-    if C_Item and C_Item.RequestLoadItemDataByID then
-      C_Item.RequestLoadItemDataByID(entry.itemID)
-    end
-    return true
+  local currentProfMap = ProfMap()
+
+  local profName, parenText = facts.reqProf, facts.reqParen
+  local haveRank = tonumber(currentProfMap[facts.reqSpell]) or 0
+  local requiredRank = tonumber(parenText)
+  if requiredRank then
+    return haveRank < requiredRank
+  end
+  if parenText == "" then
+    return haveRank <= 0
   end
 
-  local profNameToSpell = {}
-  for _, spellID in ipairs(profSpellIDs) do
-    local name = API.GetSpellInfo(spellID)
-    if name and name ~= "" then
-      profNameToSpell[name] = spellID
-    end
-  end
-
-  if not next(profNameToSpell) then
+  local knownSpellNames = GetKnownSpellNames()
+  if knownSpellNames[parenText]
+    or knownSpellNames[parenText .. " " .. profName]
+    or knownSpellNames[profName .. " (" .. parenText .. ")"] then
     return false
   end
 
-  local currentProfMap = {}
-  if MakersPath and MakersPath.Util and MakersPath.Util.CurrentProfMap then
-    currentProfMap = MakersPath.Util.CurrentProfMap() or {}
-  end
-  local knownSpellNames = GetKnownSpellNames()
-
-  MPGFTT:ClearLines()
-  MPGFTT:SetHyperlink(link)
-
-  for i = 2, MPGFTT:NumLines() do
-    local leftFS = _G["MPGFTTTextLeft"..i]
-    local txt = leftFS and leftFS:GetText() or ""
-
-    if txt ~= "" and txt:find("Requires", 1, true) then
-      for profName, spellID in pairs(profNameToSpell) do
-        if txt:find(profName, 1, true) then
-          local parenText = txt:match("%(([^)]+)%)")
-          local haveRank = tonumber(currentProfMap[spellID]) or 0
-          local requiredRank = tonumber(parenText or "")
-          if requiredRank then
-            return haveRank < requiredRank
-          end
-          if not parenText or parenText == "" then
-            return haveRank <= 0
-          end
-          local full1 = parenText
-          local full2 = parenText .. " " .. profName
-          local full3 = profName .. " (" .. parenText .. ")"
-
-          if knownSpellNames[full1] or knownSpellNames[full2] or knownSpellNames[full3] then
-            return false
-          end
-
-          return true
-        end
-      end
-    end
-  end
-
-  return false
+  return true
 end
 
 local function LooksBogus(entry)
@@ -958,9 +971,13 @@ local SCHOOL_STATS = {
   { "SPELL_DAMAGE_DONE_ARCANE", "SPELL_DMG_ARCANE" },
 }
 
+local NormByTable = setmetatable({}, { __mode = "k" })
+
 function NormalizeToMaker(stats)
+  if not stats then return {} end
+  local hit = NormByTable[stats]
+  if hit then return hit end
   local t = {}
-  if not stats then return t end
 
   -- Paired ITEM_MOD_x / ITEM_MOD_x_SHORT stats
   for i = 1, #PAIR_STATS do
@@ -1015,6 +1032,7 @@ function NormalizeToMaker(stats)
     if v > 0 then t[row[1]] = (t[row[1]] or 0) + v end
   end
 
+  NormByTable[stats] = t
   return t
 end
 
@@ -2350,7 +2368,7 @@ local function CraftSourceMakesSense(entry)
 end
 
 function ProfessionBias(entry)
-  local pmap = MakersPath.Util and MakersPath.Util.CurrentProfMap() or {}
+  local pmap = ProfMap()
   local pid  = tonumber(entry.reqSkill or entry.profId or 0) or 0
   if pid == 0 then return 0 end
 
@@ -2363,7 +2381,7 @@ function ProfessionBias(entry)
 end
 
 function GatherBias(entry)
-  local pmap = MakersPath.Util and MakersPath.Util.CurrentProfMap() or {}
+  local pmap = ProfMap()
   local has = function(spellID) return pmap[spellID] ~= nil end
   local T = {
     LW   = 2108, SKIN = 8613, JC = 25229,
@@ -2429,7 +2447,7 @@ local function CurrentRankFor(profIdOrSpell)
     return 0
   end
 
-  local pmap = MakersPath.Util and MakersPath.Util.CurrentProfMap() or {}
+  local pmap = ProfMap()
   local have = rankFromMap(pmap, raw)
 
   MakersPathDB         = MakersPathDB or {}
@@ -2467,7 +2485,7 @@ function AugmentNeedHave(entry)
 
     local haveRank = CurrentRankFor(pid) or 0
 
-    local pmap    = MakersPath.Util and MakersPath.Util.CurrentProfMap() or {}
+    local pmap    = ProfMap()
     local hasProf = (profSpellId ~= nil and pmap[profSpellId] ~= nil) or false
 
     entry.__profSkillLine = (skillLine ~= 0) and skillLine or nil
@@ -3172,6 +3190,21 @@ function GearFinder:BuildSummaryAsync(onProgress, onDone)
   local rowBySlot = {}
   local i = 1
 
+  local warm, w = {}, 1
+  do
+    local seen = {}
+    for _, slotName in ipairs(slots) do
+      for _, c in ipairs(CandidatesForSlot(slotName)) do
+        local id = c.itemID
+        if id and not seen[id] then
+          seen[id] = true
+          warm[#warm + 1] = id
+        end
+      end
+    end
+  end
+  local filters = MakersPath.Filters
+
   local function addOrReplaceRow(row)
     rowBySlot[row.slot] = row
 
@@ -3194,6 +3227,15 @@ function GearFinder:BuildSummaryAsync(onProgress, onDone)
 
     local start = debugprofilestop()
     local budgetMS = 4.0
+
+    while w <= #warm and (debugprofilestop() - start) < budgetMS do
+      local id = warm[w]
+      GetItemStatsTable(id)
+      ItemTipFacts(id)
+      if filters and filters.WarmItem then filters.WarmItem(id) end
+      w = w + 1
+    end
+    if w <= #warm then return end
 
     while i <= #slots and (debugprofilestop() - start) < budgetMS do
       local slotName = slots[i]
@@ -3247,7 +3289,8 @@ function GearFinder:BuildSummaryAsync(onProgress, onDone)
       end
 
       -- Inputs changed while building: go again (debounced).
-      if self._summaryDirty and MakersPath.RequestUIRefresh then
+      if (self._summaryDirty or self._recheckAfterBuild) and MakersPath.RequestUIRefresh then
+        self._recheckAfterBuild = nil
         MakersPath.RequestUIRefresh(0.3)
       end
     end

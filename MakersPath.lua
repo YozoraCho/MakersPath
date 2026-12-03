@@ -392,7 +392,7 @@ function RebuildCurrentSummaryView()
       finder:BuildSummaryAsync(
         function(rows)
           finder._lastSummary = rows
-          if RefreshList then RefreshList() end
+          if MakersPath.UI.QueueRedraw then MakersPath.UI.QueueRedraw() end
         end,
         function(rows)
           finder._lastSummary = rows
@@ -443,8 +443,8 @@ local function EnsureSummaryFresh()
     return
   end
 
-  -- Already building exactly this? Let it finish.
-  if finder._isBuildingSummary and not finder._summaryDirty and sig == finder._buildingSig then
+  if finder._isBuildingSummary then
+    finder._recheckAfterBuild = true
     return
   end
 
@@ -457,9 +457,9 @@ local function EnsureSummaryFresh()
   local showPartial = not hasRows
   finder:BuildSummaryAsync(
     function(rows)
-      if showPartial and MakersPathFrame:IsShown() and RefreshList then
+      if showPartial and MakersPathFrame:IsShown() and MakersPath.UI.QueueRedraw then
         finder._lastSummary = rows
-        RefreshList()
+        MakersPath.UI.QueueRedraw()
       end
     end,
     function(rows)
