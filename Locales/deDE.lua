@@ -404,3 +404,5 @@ L["ENCH_EMPTY"]                     = "Nichts, was du trägst, kann bisher mit V
 L["ENCH_STATE_LEVEL"]               = "Beste für deine Stufe"
 L["ENCH_IS_BEST_LEVEL"]             = "Nichts Besseres bis zu einer höheren Stufe"
 L["ENCH_RING_SELF"]                 = "Ringe kann nur ihr Träger verzaubern"
+L["ENCH_BETA"]                      = "Beta"
+L["ENCH_BETA_NOTE"]                 = "Enchanter's Path ist in der Beta und noch in Arbeit, daher können manche Vorschläge falsch sein."

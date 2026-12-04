@@ -404,3 +404,5 @@ L["ENCH_EMPTY"]                     = "Nada de lo que llevas puede encantarse co
 L["ENCH_STATE_LEVEL"]               = "Mejor para tu nivel"
 L["ENCH_IS_BEST_LEVEL"]             = "Nada mejor hasta un nivel más alto"
 L["ENCH_RING_SELF"]                 = "Solo quien lleva el anillo puede encantarlo"
+L["ENCH_BETA"]                      = "Beta"
+L["ENCH_BETA_NOTE"]                 = "Enchanter's Path está en beta y aún en desarrollo, así que algunas sugerencias pueden ser incorrectas."

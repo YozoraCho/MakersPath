@@ -240,8 +240,11 @@ header:EnableMouse(true)
 header:RegisterForDrag("LeftButton")
 header:SetScript("OnDragStart", function() frame:StartMoving() end)
 header:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
+header.beta = W.Text(header, "small", "amber")
+header.beta:SetPoint("LEFT", header.title, "RIGHT", 8, 0)
+header.beta:SetText(Lx("ENCH_BETA", "Beta"))
 header.count = W.Text(header, "body", "secondary")
-header.count:SetPoint("LEFT", header.title, "RIGHT", 10, -1)
+header.count:SetPoint("LEFT", header.beta, "RIGHT", 10, -1)
 
 local footer = W.Footer(page)
 local allCheck = W.Check(footer, Lx("ENCH_ALL", "Show all enchants"), nil,
@@ -298,8 +301,15 @@ frame:SetScript("OnMouseWheel", function(self, delta)
   bar:Scroll(delta * 40)
 end)
 
+local notice = W.Text(content, "small", "amber")
+notice:SetPoint("TOPLEFT", 10, -6)
+notice:SetPoint("RIGHT", -24, 0)
+notice:SetJustifyH("LEFT")
+notice:SetWordWrap(true)
+notice:SetText(Lx("ENCH_BETA_NOTE", "Enchanter's Path is in beta and still being worked on, so some suggestions may be wrong."))
+
 local empty = W.Text(content, "body", "muted")
-empty:SetPoint("TOPLEFT", 10, -10)
+empty:SetPoint("TOPLEFT", notice, "BOTTOMLEFT", 0, -10)
 empty:SetPoint("RIGHT", -24, 0)
 empty:SetWordWrap(true)
 empty:SetJustifyV("TOP")
@@ -545,7 +555,7 @@ function MakersPath.UI.RefreshEnchants()
   empty:SetShown(#list == 0)
   empty:SetText(Lx("ENCH_EMPTY", "Nothing you're wearing can be enchanted with Enchanting yet."))
 
-  local y = 0
+  local y = 6 + math.ceil(notice:GetStringHeight() or 12) + 10
   for i, row in ipairs(list) do
     local r = Row(i)
     r.key = row.slot.token

@@ -404,3 +404,5 @@ L["ENCH_EMPTY"]                     = "Nothing you're wearing can be enchanted w
 L["ENCH_STATE_LEVEL"]               = "Best for your level"
 L["ENCH_IS_BEST_LEVEL"]             = "Nothing better until a higher level"
 L["ENCH_RING_SELF"]                 = "Rings can only be enchanted by their wearer"
+L["ENCH_BETA"]                      = "Beta"
+L["ENCH_BETA_NOTE"]                 = "Enchanter's Path is in beta and still being worked on, so some suggestions may be wrong."
