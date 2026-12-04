@@ -213,20 +213,25 @@ local function CollectModernTrade()
   local profName = base and base.professionName
   if not profName or profName == "" then return end
 
-  local ids = {}
+  local enchantSpells = PROF_SKILLLINE_BY_NAME[profName] == 333 and MakersPath.Enchants and MakersPath.Enchants.SPELLS
+  local ids, spells = {}, {}
   for _, recipeID in ipairs(T.GetAllRecipeIDs() or {}) do
     local info = T.GetRecipeInfo(recipeID)
     if info and info.learned then
-      local schem = T.GetRecipeSchematic and T.GetRecipeSchematic(recipeID, false)
-      local itemID = schem and schem.outputItemID
-      if not itemID and T.GetRecipeItemLink then
-        local link = T.GetRecipeItemLink(recipeID)
-        itemID = link and tonumber(link:match("item:(%d+)"))
+      if enchantSpells and enchantSpells[recipeID] then
+        spells[#spells+1] = recipeID
+      else
+        local schem = T.GetRecipeSchematic and T.GetRecipeSchematic(recipeID, false)
+        local itemID = schem and schem.outputItemID
+        if not itemID and T.GetRecipeItemLink then
+          local link = T.GetRecipeItemLink(recipeID)
+          itemID = link and tonumber(link:match("item:(%d+)"))
+        end
+        if itemID then ids[#ids+1] = itemID end
       end
-      if itemID then ids[#ids+1] = itemID end
     end
   end
-  return profName, ids
+  return profName, ids, spells
 end
 
 local function CollectCraft()
@@ -240,26 +245,30 @@ local function CollectCraft()
 
   local all = MakersPath.Professions and MakersPath.Professions.AllRecipes
   local list = all and all[PROF_SKILLLINE_BY_NAME[profName]]
+  local enchantSpells = PROF_SKILLLINE_BY_NAME[profName] == 333 and MakersPath.Enchants and MakersPath.Enchants.SPELLS
 
-  local ids = {}
+  local ids, spells = {}, {}
   for i = 1, num do
     local _, _, craftType = GetCraftInfo(i)
     if craftType ~= "header" then
       local link = GetCraftItemLink(i)
       local itemID = link and tonumber(link:match("|Hitem:(%d+)"))
-      if not itemID and link and list then
+      if not itemID and link then
         local spellID = tonumber(link:match("|Henchant:(%d+)") or link:match("|Hspell:(%d+)"))
-        local rec = spellID and list[spellID]
+        local rec = spellID and list and list[spellID]
         local product = rec and tonumber(rec.productid or rec.productId)
         if product and rec.type ~= "enchant" and product ~= spellID then itemID = product end
+        if spellID and ((rec and rec.type == "enchant") or (enchantSpells and enchantSpells[spellID])) then
+          spells[#spells+1] = spellID
+        end
       end
       if itemID then ids[#ids+1] = itemID end
     end
   end
-  return profName, ids
+  return profName, ids, spells
 end
 
-local function RecordScan(profName, ids)
+local function RecordScan(profName, ids, spells)
   if not profName or not ids then return end
 
   EnsureGlobals()
@@ -273,13 +282,19 @@ local function RecordScan(profName, ids)
     if added and added > 0 and MakersPath.UI and MakersPath.UI.QueueRedraw then
       MakersPath.UI.QueueRedraw()
     end
+    if spells and MakersPath.RecipeInfo.RecordSpells then
+      MakersPath.RecipeInfo.RecordSpells(skillLine, spells)
+      if MakersPath.UI and MakersPath.UI.QueueEnchantsRefresh then
+        MakersPath.UI.QueueEnchantsRefresh()
+      end
+    end
   end
 end
 
 local function ScanCurrentTrade()
-  local profName, ids = CollectClassicTrade()
-  if not profName then profName, ids = CollectModernTrade() end
-  RecordScan(profName, ids)
+  local profName, ids, spells = CollectClassicTrade()
+  if not profName then profName, ids, spells = CollectModernTrade() end
+  RecordScan(profName, ids, spells)
 end
 
 local function ScanCurrentCraft()
