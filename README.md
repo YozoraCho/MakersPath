@@ -73,6 +73,8 @@ Click any upgrade to see:
 - Collapse or expand each character; Shift + Right-Click to remove one.
 
 ### Enchanter’s Path
+> **Beta:** Enchanter’s Path is still being worked on, so some suggestions may be wrong.
+
 - **Its own window** — open it with the **Enchants** button in the footer or `/mpench`.
 - **Best enchant for each slot** — cloak, chest, bracers, gloves, boots, weapon and shield are checked against every Enchanting enchant, using the same stat weights as your crafted upgrades.
 - **WoW Forever** uses Forever’s own enchants, including necklace and off-hand enchants.
