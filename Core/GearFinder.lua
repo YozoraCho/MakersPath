@@ -456,6 +456,8 @@ local function GF_ExtractLastNumber(txt)
   return last
 end
 
+local WeaponSpeedCache = {}
+
 local function ParseTooltipStatsToTable(itemID)
   GF_BuildTooltipPatterns()
 
@@ -600,6 +602,9 @@ local function ParseTooltipStatsToTable(itemID)
     return nil
   end
 
+  if t.__TMP_SPD and t.__TMP_SPD > 0 then
+    WeaponSpeedCache[itemID] = t.__TMP_SPD
+  end
   if t.__TMP_MIN and t.__TMP_MAX and t.__TMP_SPD and t.__TMP_SPD > 0 then
     local avg = (t.__TMP_MIN + t.__TMP_MAX) / 2
     local dps = avg / t.__TMP_SPD
@@ -777,6 +782,13 @@ local function ItemTipFacts(itemID)
   return facts
 end
 GearFinder.ItemTipFacts = ItemTipFacts
+
+function GearFinder.WeaponSpeed(itemID)
+  itemID = tonumber(itemID)
+  if not itemID then return nil end
+  if WeaponSpeedCache[itemID] == nil then ParseTooltipStatsToTable(itemID) end
+  return WeaponSpeedCache[itemID]
+end
 
 local function IsBindOnPickupItem(entry)
   if not entry or not entry.itemID then return false end

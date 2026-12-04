@@ -102,9 +102,11 @@ local function SpellName(spellID)
 end
 
 local function WeaponSpeed(hand)
-  local mh, oh = UnitAttackSpeed("player")
-  local s = hand == "OH" and oh or mh
-  if not s or s <= 0 then s = 2.5 end
+  local link = GetInventoryItemLink("player", GetInventorySlotInfo(hand == "OH" and "SecondaryHandSlot" or "MainHandSlot"))
+  local id = link and tonumber(link:match("item:(%d+)"))
+  local GF = MakersPath.GearFinder
+  local s = id and GF and GF.WeaponSpeed and GF.WeaponSpeed(id)
+  if type(s) ~= "number" or s <= 0 then s = 2.5 end
   return s
 end
 
