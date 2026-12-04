@@ -683,6 +683,17 @@ optionsBtn:SetScript("OnClick", function()
   end
 end)
 
+if MakersPath.Enchants and MakersPath.Enchants.SPELLS then
+  local enchantsBtn = W.Button(panel.footer, L["BTN_ENCHANTS"])
+  enchantsBtn:SetPoint("LEFT", optionsBtn, "RIGHT", 6, 0)
+  panel.enchantsBtn = enchantsBtn
+  enchantsBtn:SetScript("OnClick", function()
+    if MakersPath.UI and MakersPath.UI.ToggleEnchants then
+      MakersPath.UI.ToggleEnchants()
+    end
+  end)
+end
+
 MakersPathFrame:HookScript("OnShow", function()
   local finder = GF()
 
@@ -916,7 +927,7 @@ function MakersPath.SpecUI.Init(parent)
 
   local lbl = W.Text(parent.footer, "body", "muted")
   lbl:SetText(L["SPEC_LABEL"] or "Spec")
-  lbl:SetPoint("LEFT", parent.optionsBtn, "RIGHT", 14, 0)
+  lbl:SetPoint("LEFT", parent.enchantsBtn or parent.optionsBtn, "RIGHT", 14, 0)
 
   local dd
 

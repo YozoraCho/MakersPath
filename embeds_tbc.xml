@@ -24,6 +24,7 @@
   <Script file="Data/TBC/Recipes_TBC.lua" />
   <Script file="Data/TBC/Static.lua" />
   <Script file="Data/TBC/Weights.lua" />
+  <Script file="Data/TBC/Enchants.lua" />
 
   <!-- Systems -->
   <Script file="Core/WeightsRuntime.lua" />
@@ -42,5 +43,6 @@
   <Script file="Core/UI/MainView.lua" />
   <Script file="Core/Options.lua" />
   <Script file="Core/WeightsUI.lua" />
+  <Script file="Core/UI/EnchantPath.lua" />
 
 </Ui>

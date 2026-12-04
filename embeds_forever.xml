@@ -25,6 +25,7 @@
   <Script file="Data/Forever/Recipes_Forever.lua" />
   <Script file="Data/Static.lua" />
   <Script file="Data/Forever/Weights.lua" />
+  <Script file="Data/Forever/Enchants.lua" />
   <Script file="Data/Jewelry.lua" />
 
   <!-- Systems -->
@@ -44,5 +45,6 @@
   <Script file="Core/UI/MainView.lua" />
   <Script file="Core/Options.lua" />
   <Script file="Core/WeightsUI.lua" />
+  <Script file="Core/UI/EnchantPath.lua" />
 
 </Ui>

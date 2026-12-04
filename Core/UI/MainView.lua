@@ -1416,11 +1416,7 @@ local function StatLabel(k)
   if type(label) == "string" and label ~= "" then return label end
 end
 
-local function StatDiffs(eqLink, crLink)
-  local GF = MakersPath.GearFinder
-  local read = GF and GF.StatsForLink
-  local a = (eqLink and read and read(eqLink)) or {}
-  local b = (crLink and read and read(crLink)) or {}
+local function StatDiffParts(a, b, maxParts)
   local era = MakersPath.client and MakersPath.client.isEra
   local RT = MakersPath.WeightsRT
   local keys, out = {}, {}
@@ -1450,12 +1446,21 @@ local function StatDiffs(eqLink, crLink)
   end
   table.sort(out, function(x, y) return x.rank > y.rank end)
   local parts = {}
-  for i = 1, math.min(6, #out) do
+  for i = 1, math.min(maxParts or 6, #out) do
     local s = out[i]
     local delta = T.Wrap(s.d > 0 and "gain" or "loss", "(" .. (s.d > 0 and "+" or "-") .. s.sd .. ")")
     parts[#parts + 1] = string.format("%s %s %s", s.label, T.Wrap("bone", s.a .. " -> " .. s.b), delta)
   end
   return parts
+end
+MakersPath.UI.StatDiffParts = StatDiffParts
+
+local function StatDiffs(eqLink, crLink)
+  local GF = MakersPath.GearFinder
+  local read = GF and GF.StatsForLink
+  local a = (eqLink and read and read(eqLink)) or {}
+  local b = (crLink and read and read(crLink)) or {}
+  return StatDiffParts(a, b)
 end
 
 local function LayoutStats(parts)

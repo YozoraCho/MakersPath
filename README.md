@@ -72,6 +72,18 @@ Click any upgrade to see:
 - Primary professions with recipe counts; secondary professions on their own line.
 - Collapse or expand each character; Shift + Right-Click to remove one.
 
+### Enchanter’s Path
+> **Beta:** Enchanter’s Path is still being worked on, so some suggestions may be wrong.
+
+- **Its own window** — open it with the **Enchants** button in the footer or `/mpench`.
+- **Best enchant for each slot** — cloak, chest, bracers, gloves, boots, weapon and shield are checked against every Enchanting enchant, using the same stat weights as your crafted upgrades.
+- **WoW Forever** uses Forever’s own enchants, including necklace and off-hand enchants.
+- **TBC Anniversary** adds the Outland enchants, skips enchants your item’s level is too low for, and shows rings when you’re an enchanter yourself, since only the wearer can enchant them.
+- **Now vs best** — shows the enchant you have, the best one for your spec, and the stat changes between them.
+- **Suited to your level** — enchants above your level are left out until your Look ahead setting reaches them, or tick **Show all enchants**.
+- **Materials and enchanters** — click a slot for the materials in your bags and which characters on your account can apply it.
+- **Proc enchants** such as Crusader, Fiery Weapon, Lifestealing, Mongoose and Executioner use estimated values. Forever’s new Grand enchants without a clear stat bonus (Grand Arcanist, Grand Sorcerer, Insight, Recovery and similar) aren’t recommended yet.
+
 ### Options & Stat Weights
 - **General:** Prefer my class’s armor type, Trainer recipes only, Ignore class and weapon checks, Score weapons on stats only, Look ahead (levels), Hide minimap icon, Scale, Show Ko-fi button.
 - **Look ahead** and **Scale** can be typed in directly, nudged with the mouse wheel, or stepped with the − / + buttons.
@@ -104,6 +116,7 @@ English, German, Spanish and French.
 | `/mpreset` | Reset the window position and size |
 | `/mpscale <value>` | Set the window scale (0.70–1.40), or use Ctrl + ScrollWheel |
 | `/mpbookscale <value>` | Set the Profession Book scale (0.70–1.40) |
+| `/mpench` or `/mpenchants` | Open Enchanter’s Path |
 
 ### Troubleshooting
 
@@ -128,6 +141,7 @@ English, German, Spanish and French.
 - **Bags** can only be read on the character you’re playing, so materials for other characters show as not known.
 - **WoW Forever weights** follow early level-60 guides and will be updated as the guides settle.
 - **Weapon skill** bonuses on WoW Forever items aren’t scored yet.
+- **Enchanter’s Path** covers Enchanting only; armor kits, scopes, weapon chains, librams and reputation enchants aren’t included yet.
 
 ---
 

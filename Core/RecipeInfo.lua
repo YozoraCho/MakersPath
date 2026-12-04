@@ -110,6 +110,36 @@ function R.RecordLearned(skillLine, itemIDs)
   return added
 end
 
+function R.RecordSpells(skillLine, spellIDs)
+  skillLine = tonumber(skillLine)
+  if not skillLine or skillLine == 0 or type(spellIDs) ~= "table" then return end
+  local rec = charRec(currentKey())
+  rec.recipes = rec.recipes or {}
+  local book = rec.recipes[skillLine]
+  if not book then
+    book = { items = {} }
+    rec.recipes[skillLine] = book
+  end
+  book.spells = book.spells or {}
+  local added = 0
+  for _, id in ipairs(spellIDs) do
+    id = tonumber(id)
+    if id and not book.spells[id] then
+      book.spells[id] = true
+      added = added + 1
+    end
+  end
+  book.seen = time and time() or book.seen
+  return added
+end
+
+function R.KnowsSpell(spellID, skillLine, key)
+  local rec = MakersPathDB and MakersPathDB.chars and MakersPathDB.chars[key or currentKey()]
+  local book = rec and rec.recipes and rec.recipes[tonumber(skillLine) or 0]
+  if not (book and book.spells) then return nil end
+  return book.spells[tonumber(spellID) or 0] == true
+end
+
 function R.IsKnown(itemID, skillLine, key)
   local rec = MakersPathDB and MakersPathDB.chars and MakersPathDB.chars[key or currentKey()]
   local book = rec and rec.recipes and rec.recipes[tonumber(skillLine) or 0]
@@ -123,5 +153,6 @@ function R.KnownCount(skillLine, key)
   if not book then return nil end
   local n = 0
   for _ in pairs(book.items) do n = n + 1 end
+  for _ in pairs(book.spells or {}) do n = n + 1 end
   return n
 end
